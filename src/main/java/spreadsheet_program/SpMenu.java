@@ -2,6 +2,7 @@
 package spreadsheet_program;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
@@ -39,7 +40,9 @@ public class SpMenu {
 		Item.addActionListener(Handler);
 		return Item;
 	}
-	
+	private void ChangeTheme() {
+		Bar.setBackground(new Color(70,70,90));
+	}
 	SpMenu(SpTables tbl){
 		Tbls = tbl;
 		Bar = new JMenuBar();
@@ -57,6 +60,10 @@ public class SpMenu {
 				case "file.load_from":
 					Tbls.loadFrom("test.sp");
 					break;
+				case "opt.darklight_mode":
+					Tbls.ThemeChoosen = !Tbls.ThemeChoosen;
+					Tbls.ChangeTheme();
+					break;
 				case "opt.zoom":
 					SpinnerNumberModel m = new SpinnerNumberModel(0,0,50,1);
 					JSpinner sp = new JSpinner(m);
@@ -71,6 +78,10 @@ public class SpMenu {
 						System.out.println("FONT SIZE:"+sp.getValue());
 						Tbls.SetZoom((int)sp.getValue());
 					}
+					break;
+				case "opt.theme":
+					ChangeTheme();
+					Tbls.ChangeTheme();
 					break;
 				}
 			}
@@ -87,7 +98,7 @@ public class SpMenu {
 		Menus[MnFILE].add(MakeMItem("Save as","file.save_as"));
 		Menus[MnFILE].add(MakeMItem("Load from","file.load_from"));
 		Menus[MnFILE].add(MakeMItem("Exit","file.exit"));
-
 		Menus[MnOPTIONS].add(MakeMItem("Set Zoom","opt.zoom"));
+		Menus[MnOPTIONS].add(MakeMItem("Set Dark/Light Mode","opt.darklight_mode"));
 	}
 }

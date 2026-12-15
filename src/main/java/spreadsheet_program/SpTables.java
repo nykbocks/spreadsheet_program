@@ -37,6 +37,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.AbstractTableModel;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.JTableHeader;
 import javax.swing.table.TableCellEditor;
 import javax.swing.table.TableColumn;
@@ -71,8 +72,40 @@ public class SpTables {
 	public static int TblW = 100; 
 	public static int TblH = 100;
 	public static JList<String> TblRows;
-	public void SetZoom(int z) {
-		Font zoom = new Font("Arial",Font.PLAIN,z);
+	public boolean ThemeChoosen = false; // false: white; true: black
+	public Font Zoom;
+	class CellRenderer extends DefaultTableCellRenderer {
+	    @Override
+	    public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+	        Component cell = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+	        if(ThemeChoosen) {
+	        	cell.setBackground(new Color(0, 0,0));
+	        	cell.setForeground(new Color(255, 255,255));
+	        } else {
+	        	cell.setBackground(new Color(255,255,255));
+	        	cell.setForeground(new Color(0,0,0));
+	        }
+	        return cell;
+	    }
+	}
+	public void ChangeTheme() {
+		Color col1;
+		Color col2;
+		Color text;
+		if(ThemeChoosen) // black
+		{
+			col1 = new Color(70,70,70);
+			col2 = new Color(200,200,200);
+			text = Color.white;
+		} else {
+			col1 = new Color(230,230,230);
+			col2 = new Color(0,0,0);
+			text = Color.black;
+		}
+		TblScroll.setBackground(col1);
+		Tbl.setBackground(col1);
+		Tbl.getTableHeader().setBackground(col1);
+		Tbl.getTableHeader().setForeground(col2);
 		TblRows.setCellRenderer(new DefaultListCellRenderer() {
 			@Override
 			public Component getListCellRendererComponent(
@@ -83,23 +116,45 @@ public class SpTables {
 					boolean cellHasFocus) 
 				{				
 				JLabel label = (JLabel) super.getListCellRendererComponent(list, value, index, false, false);
-				label.setFont(zoom);
+				label.setFont(Zoom);
 				label.setHorizontalAlignment(CENTER);
 				label.setOpaque(true);
-				label.setBackground(UIManager.getColor("TableHeader.background"));
+				label.setBackground(col1);
+				label.setForeground(col2);
+				label.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 1, (ThemeChoosen) ? Color.white : Color.black));
+				return label;
+			}
+	    });
+	}
+	public void SetZoom(int z) {
+		Zoom = new Font("Arial",Font.PLAIN,z);
+		TblRows.setCellRenderer(new DefaultListCellRenderer() {
+			@Override
+			public Component getListCellRendererComponent(
+					JList<? extends Object> list,
+					Object value,
+					int index,
+					boolean isSelected,
+					boolean cellHasFocus) 
+				{				
+				JLabel label = (JLabel) super.getListCellRendererComponent(list, value, index, false, false);
+				label.setFont(Zoom);
+				label.setHorizontalAlignment(CENTER);
+				label.setOpaque(true);
+				label.setBackground(Tbl.getTableHeader().getBackground());
 				label.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 1, Color.black));
 				return label;
 			}
 	    });
-		int h = (int)TblRows.getFontMetrics(zoom).getStringBounds("100", TblRows.getGraphics()).getHeight();
-		int w = (int)TblRows.getFontMetrics(zoom).getStringBounds("1000", TblRows.getGraphics()).getWidth();
-		FontMetrics font_metrics = TblRows.getFontMetrics(zoom);
+		int h = (int)TblRows.getFontMetrics(Zoom).getStringBounds("100", TblRows.getGraphics()).getHeight();
+		int w = (int)TblRows.getFontMetrics(Zoom).getStringBounds("1000", TblRows.getGraphics()).getWidth();
+		FontMetrics font_metrics = TblRows.getFontMetrics(Zoom);
 		
 		TblRows.setFixedCellHeight(h);
 		TblRows.setFixedCellWidth(w);
-		Tbl.setFont(zoom);
+		Tbl.setFont(Zoom);
 		Tbl.setRowHeight(h);
-		Tbl.getTableHeader().setFont(zoom);
+		Tbl.getTableHeader().setFont(Zoom);
 		int cw = font_metrics.stringWidth("MMM")+16;
 		TableColumnModel m = Tbl.getColumnModel();
 		for(int i = 0; i< m.getColumnCount();i++) {
@@ -220,27 +275,25 @@ public class SpTables {
 	}
 	public static List<String> GetCellRangeRefs(TableModel data,String rSta,String rEnd){
 		List<String> list = new ArrayList<>();
-		int rsCol = GetCellRefCOL(rSta,data);
-		int rsRow = GetCellRefROW(rSta,data);
-		int reCol = GetCellRefCOL(rEnd,data);
-		int reRow = GetCellRefROW(rEnd,data);
+		int rsCol = Math.min(GetCellRefCOL(rSta,data),GetCellRefCOL(rEnd,data));
+		int reCol = Math.max(GetCellRefCOL(rSta,data),GetCellRefCOL(rEnd,data));
+		int rsRow = Math.min(GetCellRefROW(rSta,data),GetCellRefROW(rEnd,data));
+		int reRow = Math.max(GetCellRefROW(rSta,data),GetCellRefROW(rEnd,data));
 		for(int row = rsRow;row <= reRow;row++) {
 			for(int col = rsCol;col <= reCol;col++) {
 				list.add(ColName(col) + (row+1));
 			}
 		}
+	
 		return list;
 	}
 	public static List<String> GetCellRange(TableModel data,String rSta,String rEnd){
 		List<String> list = new ArrayList<>();
-		int rsCol = GetCellRefCOL(rSta,data);
-		int rsRow = GetCellRefROW(rSta,data);
-		int reCol = GetCellRefCOL(rEnd,data);
-		int reRow = GetCellRefROW(rEnd,data);
-		for(int row = rsRow;row <= reRow;row++) {
-			for(int col = rsCol;col <= reCol;col++) {
-				list.add(data.getValueAt(row, col).toString());
-			}
+		for(String ref: GetCellRangeRefs(data,rSta,rEnd)) {
+			int r = GetCellRefROW(ref,data);
+			int c = GetCellRefCOL(ref,data);
+			Object s = data.getValueAt(r,c);
+			list.add((s == null) ? "" : s.toString());
 		}
 		return list;
 	}
@@ -508,6 +561,7 @@ public class SpTables {
 				return String.valueOf(index+1);
 			}
 		});
+
 	    TblRows.setCellRenderer(new DefaultListCellRenderer() {
 			@Override
 			public Component getListCellRendererComponent(
@@ -521,7 +575,7 @@ public class SpTables {
 				label.setFont(Tbl.getFont());
 				label.setHorizontalAlignment(CENTER);
 				label.setOpaque(true);
-				label.setBackground(UIManager.getColor("TableHeader.background"));
+				label.setBackground(Tbl.getTableHeader().getBackground());
 				label.setBorder(BorderFactory.createMatteBorder(0, 0, 1 , 1, Color.black));
 				return label;
 			}
@@ -531,15 +585,19 @@ public class SpTables {
 	    for(int i = 0 ; i < m.getColumnCount();i++) {
 	    	m.getColumn(i).setIdentifier(i);
 	    }
-	    TblRows.setFixedCellWidth(50);
-	    TblRows.setFixedCellHeight(Tbl.getRowHeight());
 	    TblScroll.setRowHeaderView(TblRows);
+	    SetZoom(20);
+	    for(int i = 0;i < Tbl.getColumnCount(); i++) {
+	    	Tbl.getColumnModel().getColumn(i).setCellRenderer(new CellRenderer());
+	    }
+	    ChangeTheme();
 	    Tbl.setDragEnabled(false);
+
 	    TblDataModel.setValueAt("1", 0, 0);
 	    TblDataModel.setValueAt("2", 0, 1);
 	    TblDataModel.setValueAt("3", 1, 0);
 	    TblDataModel.setValueAt("4", 1, 1);
 	    TblDataModel.setValueAt(":SUB([A1,B2],0)", 0, 5);
-	    TblDataModel.setValueAt("BUTTON,A5", 2, 5);
+	    
 	}
 }
